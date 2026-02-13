@@ -1,0 +1,91 @@
+﻿@page "/remove-stock"
+@inject ProductService ProductService
+@using StockMaster.Blazor.Models
+
+<h3>Remove Stock (Sale)</h3>
+
+<EditForm Model="@dto" OnValidSubmit="@HandleValidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="card p-4 shadow">
+        <div class="alert alert-info">
+            <strong>ℹ️ How to use:</strong>
+            <ol class="mb-0 mt-2">
+                <li>Go to the <a href="/product-list" class="alert-link">Product List</a> page</li>
+                <li>Copy the Variant Option ID from the table</li>
+                <li>Paste it below and enter the quantity to remove</li>
+            </ol>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Variant Option ID:</label>
+            <InputText class="form-control" @bind-Value="optionIdString" placeholder="Paste the variant option ID here" />
+            <ValidationMessage For="@(() => dto.OptionId)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Quantity:</label>
+            <InputNumber class="form-control" @bind-Value="dto.Quantity" placeholder="Enter quantity" />
+            <ValidationMessage For="@(() => dto.Quantity)" />
+        </div>
+
+        <button type="submit" class="btn btn-danger" disabled="@isSubmitting">
+            @if (isSubmitting)
+            {
+                <span class="spinner-border spinner-border-sm me-2"></span>
+            }
+            Remove Stock
+        </button>
+    </div>
+</EditForm>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger mt-3">❌ @errorMessage</div>
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success mt-3">@successMessage</div>
+}
+
+@code {
+    private RemoveStockDto dto = new();
+    private string optionIdString = string.Empty;
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private bool isSubmitting = false;
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        errorMessage = string.Empty;
+        successMessage = string.Empty;
+
+        try
+        {
+            if (!Guid.TryParse(optionIdString, out var optionId))
+            {
+                errorMessage = "Invalid Variant Option ID format. Please copy the correct ID from the Product List.";
+                return;
+            }
+
+            dto.OptionId = optionId;
+            await ProductService.RemoveStock(dto);
+
+            successMessage = $"Successfully removed {dto.Quantity} units from stock!";
+
+            // Clear form
+            dto = new RemoveStockDto();
+            optionIdString = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

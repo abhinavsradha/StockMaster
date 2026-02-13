@@ -1,0 +1,157 @@
+﻿@page "/create-product"
+@inject ProductService ProductService
+@inject NavigationManager Navigation
+@using StockMaster.Blazor.Models
+
+<h3>Create New Product</h3>
+
+<EditForm Model="@productDto" OnValidSubmit="@HandleValidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="card p-4 shadow">
+        <div class="mb-3">
+            <label class="form-label">Product Name:</label>
+            <InputText class="form-control" @bind-Value="productDto.ProductName" placeholder="Enter product name" />
+            <ValidationMessage For="@(() => productDto.ProductName)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Product Code:</label>
+            <InputText class="form-control" @bind-Value="productDto.ProductCode" placeholder="Enter product code" />
+            <ValidationMessage For="@(() => productDto.ProductCode)" />
+        </div>
+
+        <hr />
+        <h5>Variants</h5>
+
+        @foreach (var variant in productDto.Variants)
+        {
+            var index = productDto.Variants.IndexOf(variant);
+            <div class="card p-3 mb-3 bg-light">
+                <div class="mb-2">
+                    <label>Variant Name:</label>
+                    <input class="form-control" @bind="variant.Name" placeholder="e.g., Size, Color" />
+                </div>
+
+                <label>Options:</label>
+                @foreach (var option in variant.Options)
+                {
+                    var optIndex = variant.Options.IndexOf(option);
+                    <div class="input-group mb-2">
+                        <input class="form-control" @bind="variant.Options[optIndex]" placeholder="e.g., Small, Large" />
+                        <button type="button" class="btn btn-danger" @onclick="() => variant.Options.RemoveAt(optIndex)">
+                            
+                        </button>
+                    </div>
+                }
+
+                <button type="button" class="btn btn-sm btn-secondary mb-2" @onclick="() => variant.Options.Add(string.Empty)">
+                    + Add Option
+                </button>
+
+                <button type="button" class="btn btn-sm btn-danger" @onclick="() => productDto.Variants.RemoveAt(index)">
+                    Remove Variant
+                </button>
+            </div>
+        }
+
+        <button type="button" class="btn btn-secondary mb-3" @onclick="AddVariant">
+            + Add Variant
+        </button>
+
+        <hr />
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success" disabled="@isSubmitting">
+                @if (isSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                Create Product
+            </button>
+
+            <button type="button" class="btn btn-secondary" @onclick="Cancel">
+                Cancel
+            </button>
+        </div>
+    </div>
+</EditForm>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger mt-3">@errorMessage</div>
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success mt-3">@successMessage</div>
+}
+
+@code {
+    private ProductCreateDto productDto = new();
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private bool isSubmitting = false;
+
+    protected override void OnInitialized()
+    {
+        // Add one default variant
+        AddVariant();
+    }
+
+    private void AddVariant()
+    {
+        productDto.Variants.Add(new VariantCreateDto
+        {
+            Name = string.Empty,
+            Options = new List<string> { string.Empty }
+        });
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        errorMessage = string.Empty;
+        successMessage = string.Empty;
+
+        try
+        {
+            // Remove empty variants and options
+            productDto.Variants = productDto.Variants
+                .Where(v => !string.IsNullOrWhiteSpace(v.Name))
+                .Select(v => new VariantCreateDto
+                {
+                    Name = v.Name,
+                    Options = v.Options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList()
+                })
+                .Where(v => v.Options.Any())
+                .ToList();
+
+            if (!productDto.Variants.Any())
+            {
+                errorMessage = "Please add at least one variant with options";
+                return;
+            }
+
+            await ProductService.CreateProduct(productDto);
+            successMessage = "Product created successfully! Redirecting...";
+
+            // Navigate to product list after 2 seconds
+            await Task.Delay(2000);
+            Navigation.NavigateTo("/product-list");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/");
+    }
+}

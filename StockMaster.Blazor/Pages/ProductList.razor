@@ -1,0 +1,125 @@
+﻿@page "/product-list"
+@inject ProductService ProductService
+@using StockMaster.Blazor.Models
+
+<h3>Product List</h3>
+
+@if (isLoading)
+{
+    <div class="text-center">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading products...</p>
+    </div>
+}
+else if (products == null || !products.Any())
+{
+    <div class="alert alert-info">
+        No products found. <a href="/create-product" class="alert-link">Create your first product</a>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <span class="badge bg-primary">Total Products: @products.Count</span>
+    </div>
+
+    @foreach (var product in products)
+    {
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <div class="row">
+                    <div class="col">
+                        <h5 class="mb-0">@product.ProductName</h5>
+                        <small>Code: @product.ProductCode</small>
+                    </div>
+                    <div class="col text-end">
+                        <h5 class="mb-0">Stock: @product.TotalStock</h5>
+                        <small>@(product.Active ? "Active" : "Inactive")</small>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (product.Variants.Any())
+                {
+                    @foreach (var variant in product.Variants)
+                    {
+                        <div class="mb-3">
+                            <h6 class="text-primary">@variant.VariantName</h6>
+                            <table class="table table-sm table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Option</th>
+                                        <th>Stock</th>
+                                        <th>Variant Option ID</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var option in variant.Options)
+                                    {
+                                        <tr>
+                                            <td><strong>@option.OptionValue</strong></td>
+                                            <td>
+                                                <span class="badge @GetStockBadgeClass(option.Stock)">
+                                                    @option.Stock units
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <small class="text-muted font-monospace">@option.Id</small>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No variants available</p>
+                }
+            </div>
+        </div>
+    }
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@code {
+    private List<ProductViewDto>? products;
+    private string errorMessage = string.Empty;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        isLoading = true;
+        try
+        {
+            products = await ProductService.GetProducts();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading products: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetStockBadgeClass(int stock)
+    {
+        if (stock > 10) return "bg-success";
+        if (stock > 0) return "bg-warning";
+        return "bg-danger";
+    }
+}

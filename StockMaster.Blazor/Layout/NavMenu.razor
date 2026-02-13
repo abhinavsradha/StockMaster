@@ -1,0 +1,41 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">📦 StockMaster</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="product-list">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Product List
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="create-product">
+                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Create Product
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="add-stock">
+                <span class="bi bi-plus-circle-fill" aria-hidden="true"></span> Add Stock
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="remove-stock">
+                <span class="bi bi-dash-circle-fill" aria-hidden="true"></span> Remove Stock
+            </NavLink>
+        </div>
+    </nav>
+</div>
